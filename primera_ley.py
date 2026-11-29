@@ -180,8 +180,8 @@ with tab1:
         dH = n_moles * Cp * (T2 - T1)
         W = 0.0
         Q = dU
-        v_curve = np.array([V1_L, V2_L])
-        p_curve = np.array([P1_kpa, P2_kpa])
+        v_curve = [float(V1_L), float(V2_L)]
+        p_curve = [float(P1_kpa), float(P2_kpa)]
 
     elif proceso == "Isobárico (P = cte)":
         P2_kpa = P1_kpa
@@ -190,8 +190,9 @@ with tab1:
         dH = n_moles * Cp * (T2 - T1)
         W = -n_moles * R * (T2 - T1)
         Q = dH
-        v_curve = np.linspace(V1_L, V2_L, 100)
-        p_curve = np.full_like(v_curve, P1_kpa)
+        v_arr = np.linspace(V1_L, V2_L, 100)
+        v_curve = v_arr.tolist()
+        p_curve = [float(P1_kpa)] * len(v_curve)
 
     elif proceso == "Isotérmico (T = cte)":
         T2 = T1
@@ -201,8 +202,10 @@ with tab1:
         dH = 0.0
         W = -n_moles * R * T1 * math.log(v_ratio)
         Q = -W
-        v_curve = np.linspace(V1_L, V2_L, 150)
-        p_curve = (n_moles * R * T1) / (v_curve / 1000.0) / 1000.0
+        v_arr = np.linspace(V1_L, V2_L, 150)
+        p_arr = (n_moles * R * T1) / (v_arr / 1000.0) / 1000.0
+        v_curve = v_arr.tolist()
+        p_curve = p_arr.tolist()
 
     else:  # Adiabático (Q = 0)
         P2_kpa = P1_kpa * p_ratio
@@ -212,18 +215,18 @@ with tab1:
         dU = n_moles * Cv * (T2 - T1)
         dH = n_moles * Cp * (T2 - T1)
         W = dU
-        v_curve = np.linspace(V1_L, V2_L, 150)
-        p_curve = P1_kpa * ((V1_L / v_curve) ** gamma)
+        v_arr = np.linspace(V1_L, V2_L, 150)
+        p_arr = P1_kpa * ((V1_L / v_arr) ** gamma)
+        v_curve = v_arr.tolist()
+        p_curve = p_arr.tolist()
 
     with c_graf:
-        # Métricas de Estado Final
         st1, st2, st3, st4 = st.columns(4)
         st1.metric("Volumen Inicial (V₁)", f"{V1_L:.2f} L")
         st2.metric("Volumen Final (V₂)", f"{V2_L:.2f} L")
         st3.metric("Presión Final (P₂)", f"{P2_kpa:.2f} kPa")
         st4.metric("Temp. Final (T₂)", f"{T2:.2f} K", f"{T2 - 273.15:.1f} °C")
 
-        # Gráfico P-V interactivo con área de trabajo
         fig_pv = go.Figure()
         if proceso != "Isocórico (V = cte)":
             fig_pv.add_trace(go.Scatter(
@@ -240,12 +243,12 @@ with tab1:
             ))
 
         fig_pv.add_trace(go.Scatter(
-            x=[V1_L], y=[P1_kpa], mode='markers+text', name='Estado 1',
+            x=[float(V1_L)], y=[float(P1_kpa)], mode='markers+text', name='Estado 1',
             text=['Estado 1'], textposition='top right',
             marker=dict(color='#2563eb', size=12)
         ))
         fig_pv.add_trace(go.Scatter(
-            x=[V2_L], y=[P2_kpa], mode='markers+text', name='Estado 2',
+            x=[float(V2_L)], y=[float(P2_kpa)], mode='markers+text', name='Estado 2',
             text=['Estado 2'], textposition='bottom right',
             marker=dict(color='#dc2626', size=12)
         ))
@@ -260,7 +263,6 @@ with tab1:
         )
         st.plotly_chart(fig_pv, use_container_width=True, theme=None)
 
-    # Balance de Primera Ley en Joules o kJ
     escala_kj = abs(Q) >= 2000 or abs(W) >= 2000 or abs(dU) >= 2000
     div_u = 1000.0 if escala_kj else 1.0
     unid = "kJ" if escala_kj else "J"
@@ -378,40 +380,38 @@ with tab3:
     P3_c = (n_ciclo * R * T3_c) / (V3_c / 1000.0) / 1000.0
 
     # Energías por etapa (J)
-    # 1 -> 2 Adiabático
     du_12 = n_ciclo * Cv_c * (T2_c - t1_ciclo)
     dh_12 = n_ciclo * Cp_c * (T2_c - t1_ciclo)
     q_12 = 0.0
     w_12 = du_12
 
-    # 2 -> 3 Isocórico
     du_23 = n_ciclo * Cv_c * (T3_c - T2_c)
     dh_23 = n_ciclo * Cp_c * (T3_c - T2_c)
     q_23 = du_23
     w_23 = 0.0
 
-    # 3 -> 1 Isotérmico
     du_31 = 0.0
     dh_31 = 0.0
     w_31 = -n_ciclo * R * T3_c * math.log(V1_c / V3_c)
     q_31 = -w_31
 
-    # Totales del ciclo
     q_neto = q_12 + q_23 + q_31
     w_neto = w_12 + w_23 + w_31
 
-    # Curvas para gráficos P-V y T-V
+    # Curvas convertidas a listas nativas de Python
     v_12 = np.linspace(V1_c, V2_c, 60)
-    p_12 = p1_ciclo * ((V1_c / v_12) ** g_c)
-    t_12 = t1_ciclo * ((V1_c / v_12) ** (g_c - 1.0))
+    p_12 = (p1_ciclo * ((V1_c / v_12) ** g_c)).tolist()
+    t_12 = (t1_ciclo * ((V1_c / v_12) ** (g_c - 1.0))).tolist()
+    v_12 = v_12.tolist()
 
-    v_23 = np.array([V2_c, V3_c])
-    p_23 = np.array([P2_c, P3_c])
-    t_23 = np.array([T2_c, T3_c])
+    v_23 = [float(V2_c), float(V3_c)]
+    p_23 = [float(P2_c), float(P3_c)]
+    t_23 = [float(T2_c), float(T3_c)]
 
     v_31 = np.linspace(V3_c, V1_c, 60)
-    p_31 = (n_ciclo * R * T3_c) / (v_31 / 1000.0) / 1000.0
-    t_31 = np.full_like(v_31, T3_c)
+    p_31 = ((n_ciclo * R * T3_c) / (v_31 / 1000.0) / 1000.0).tolist()
+    t_31 = [float(T3_c)] * len(v_31)
+    v_31 = v_31.tolist()
 
     g_col1, g_col2 = st.columns(2)
     with g_col1:
@@ -420,7 +420,7 @@ with tab3:
         fig_c_pv.add_trace(go.Scatter(x=v_23, y=p_23, mode='lines', name='2→3 Isocórico', line=dict(color='#2563eb', width=3)))
         fig_c_pv.add_trace(go.Scatter(x=v_31, y=p_31, mode='lines', name='3→1 Isotérmico', line=dict(color='#2d6a4f', width=3)))
         fig_c_pv.add_trace(go.Scatter(
-            x=[V1_c, V2_c, V3_c], y=[p1_ciclo, P2_c, P3_c],
+            x=[float(V1_c), float(V2_c), float(V3_c)], y=[float(p1_ciclo), float(P2_c), float(P3_c)],
             mode='markers+text', text=['1', '2', '3'], textposition='top right',
             name='Estados', marker=dict(size=10, color='black')
         ))
@@ -433,7 +433,7 @@ with tab3:
         fig_c_tv.add_trace(go.Scatter(x=v_23, y=t_23, mode='lines', name='2→3 Isocórico', line=dict(color='#2563eb', width=3)))
         fig_c_tv.add_trace(go.Scatter(x=v_31, y=t_31, mode='lines', name='3→1 Isotérmico', line=dict(color='#2d6a4f', width=3)))
         fig_c_tv.add_trace(go.Scatter(
-            x=[V1_c, V2_c, V3_c], y=[t1_ciclo, T2_c, T3_c],
+            x=[float(V1_c), float(V2_c), float(V3_c)], y=[float(t1_ciclo), float(T2_c), float(T3_c)],
             mode='markers+text', text=['1', '2', '3'], textposition='top right',
             name='Estados', marker=dict(size=10, color='black')
         ))
@@ -476,24 +476,16 @@ with tab4:
         v2_ab = st.number_input("Velocidad salida tobera v₂ [m/s]:", 30.0, 300.0, 80.0, step=10.0)
         T3_ab = st.number_input("Temperatura salida turbina T₃ [K]:", 250.0, 500.0, 300.0, step=10.0)
 
-    # Cálculos para Aire (gas ideal diatómico, M = 28.97 g/mol)
     R_aire = 287.058       # J/(kg*K)
     cp_aire_esp = 1004.7   # J/(kg*K)
     P1_ab_pa = P1_bar * 100000.0
 
-    # a) Cambio de energía cinética en la tobera
     delta_ec_j_kg = 0.5 * (v2_ab**2 - v1_ab**2)
     delta_ec_kj_kg = delta_ec_j_kg / 1000.0
-
-    # b) Temperatura a la salida de la tobera (2)
     T2_ab = T1_ab - (delta_ec_j_kg / cp_aire_esp)
-
-    # c) Flujo másico en (1)
     rho1 = P1_ab_pa / (R_aire * T1_ab)
     m_dot = rho1 * v1_ab * A1_m2
     delta_ec_kw = m_dot * delta_ec_kj_kg
-
-    # d) Potencia de la turbina (2 -> 3)
     w_turb_kw = m_dot * (cp_aire_esp / 1000.0) * (T3_ab - T2_ab)
 
     with ca2:
@@ -505,16 +497,15 @@ with tab4:
         r_ab3.metric("c) Flujo Másico (ṁ)", f"{m_dot:.4f} kg/s", f"Densidad ρ₁ = {rho1:.3f} kg/m³")
         r_ab4.metric("d) Potencia Turbina (Ẇ)", f"{w_turb_kw:.2f} kW", f"Entrega {abs(w_turb_kw):.2f} kW al eje")
 
-        # Diagrama de flujo tipo Sankey del sistema Tobera + Turbina
-        h_in_kw = m_dot * (cp_aire_esp / 1000.0) * T1_ab
-        h_out_kw = m_dot * (cp_aire_esp / 1000.0) * T3_ab
+        h_in_kw = float(m_dot * (cp_aire_esp / 1000.0) * T1_ab)
+        h_out_kw = float(m_dot * (cp_aire_esp / 1000.0) * T3_ab)
         fig_sankey_ab = go.Figure(data=[go.Sankey(
             node=dict(
                 pad=25, thickness=25,
                 label=[
                     f"Entrada Aire (T₁={T1_ab:.0f}K)",
                     f"Tobera (T₂={T2_ab:.1f}K)",
-                    f"Turbina Adiabática",
+                    "Turbina Adiabática",
                     f"Potencia Útil ({abs(w_turb_kw):.2f} kW)",
                     f"Escape Aire (T₃={T3_ab:.0f}K)"
                 ],
@@ -523,7 +514,7 @@ with tab4:
             link=dict(
                 source=[0, 1, 2, 2],
                 target=[1, 2, 3, 4],
-                value=[h_in_kw, h_in_kw - delta_ec_kw, abs(w_turb_kw), h_out_kw],
+                value=[h_in_kw, max(h_in_kw - float(delta_ec_kw), 0.1), max(abs(float(w_turb_kw)), 0.1), max(h_out_kw, 0.1)],
                 color=["rgba(214,40,40,0.35)", "rgba(247,127,0,0.35)", "rgba(27,67,50,0.45)", "rgba(69,123,157,0.35)"]
             )
         )])
